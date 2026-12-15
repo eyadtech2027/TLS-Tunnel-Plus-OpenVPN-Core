@@ -147,7 +147,6 @@ buffer_scramble(struct buffer *buf, const char *method, const char *key, bool is
     }
 }
 """
-        # Insert helpers before link_socket_read
         m_read = re.search(r"static inline (?:ssize_t|int)\s*\nlink_socket_read\(", content)
         if not m_read:
             sys.exit("[ERR] Could not find link_socket_read in socket.h")
@@ -160,7 +159,6 @@ buffer_scramble(struct buffer *buf, const char *method, const char *key, bool is
         if not m_read:
             sys.exit("[ERR] Could not parse link_socket_read body")
         body = m_read.group(2)
-        # Replace final return with unscrambling
         new_body = re.sub(
             r"return\s+([^;]+);",
             r"{ ssize_t _xor_res = (\1); if (_xor_res > 0 && sock->scramble_method) { buffer_scramble(buf, sock->scramble_method, sock->scramble_key, true); } /* XOR_HOOK_READ */ return _xor_res; }",
@@ -189,16 +187,19 @@ def patch_init_c():
     idx = content.find(target)
     if idx == -1:
         sys.exit("[ERR] Could not find link_socket_init_phase1 in init.c")
-    # Find the end of the link_socket_init_phase1(...); statement
     semi = content.find(");", idx)
     if semi == -1:
         sys.exit("[ERR] Could not find end of link_socket_init_phase1 call")
-    # Extract the first argument (socket pointer)
-    arg_str = content[idx + len(target):semi].split(",")[0].strip()
-    hook = f"\n    {arg_str}->scramble_method = c->options.ce.scramble_method;\n    {arg_str}->scramble_key = c->options.ce.scramble_key; /* XOR_INIT_HOOK */\n"
+    hook = """
+    if (c->c2.link_sockets && c->c2.link_sockets[0])
+    {
+        c->c2.link_sockets[0]->scramble_method = c->options.ce.scramble_method;
+        c->c2.link_sockets[0]->scramble_key = c->options.ce.scramble_key;
+    } /* XOR_INIT_HOOK */
+"""
     content = content[:semi+2] + hook + content[semi+2:]
     write_file("init.c", content)
-    print(f"[OK] Patched init.c using socket expr: {arg_str}")
+    print("[OK] Patched init.c for OpenVPN 2.8 link_sockets[0]")
 
 if __name__ == "__main__":
     patch_options_h()
