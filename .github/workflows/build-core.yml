@@ -23,6 +23,10 @@ jobs:
         with:
           validate-wrappers: false
 
+      - name: Accept Android SDK Licenses
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+
       - name: Verify Submodules & Native Paths
         run: |
           ls -la main/src/main/cpp/openvpn
