@@ -1,4 +1,4 @@
-name: Build OpenVPN Core (Baseline)
+name: Build OpenVPN Core (With XOR Patch)
 
 on:
   workflow_dispatch:
@@ -27,14 +27,20 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: Verify Submodules & Native Paths
+      - name: Apply XOR / Scramble Patch
         run: |
-          ls -la main/src/main/cpp/openvpn
+          python3 patches/apply_xor.py
 
-      - name: Build Debug Core (OpenVPN 2.x)
+      - name: Build Debug Core (OpenVPN 2.x + XOR)
         env:
           GRADLE_OPTS: "-Xmx4g"
         run: |
           chmod +x gradlew
           ./gradlew :main:assembleSkeletonOvpn2Debug -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" --stacktrace
+
+      - name: Upload Patched APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: openvpn-core-xor-debug-apk
+          path: main/build/outputs/apk/skeletonOvpn2/debug/*.apk
           
