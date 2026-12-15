@@ -34,4 +34,5 @@ jobs:
       - name: Build Debug Core
         run: |
           chmod +x gradlew
-          ./gradlew :main:assembleSkeletonDebug --stacktrace
+          ./gradlew :main:assembleDebug --stacktrace
+          
