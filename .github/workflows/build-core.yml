@@ -31,8 +31,10 @@ jobs:
         run: |
           ls -la main/src/main/cpp/openvpn
 
-      - name: Build Debug Core
+      - name: Build Debug Core (OpenVPN 2.x)
+        env:
+          GRADLE_OPTS: "-Xmx4g"
         run: |
           chmod +x gradlew
-          ./gradlew :main:assembleDebug --stacktrace
+          ./gradlew :main:assembleSkeletonOvpn2Debug -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" --stacktrace
           
