@@ -38,9 +38,15 @@ jobs:
           chmod +x gradlew
           ./gradlew :main:assembleSkeletonOvpn2Debug -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" --stacktrace
 
-      - name: Upload Patched APK
+      - name: Extract Native Libraries (jniLibs)
+        run: |
+          mkdir -p extracted_jnilibs
+          APK_PATH=$(find main/build/outputs/apk/skeletonOvpn2/debug -name "*.apk" | head -n 1)
+          unzip -q "$APK_PATH" "lib/*" -d extracted_jnilibs
+
+      - name: Upload Native Libraries (jniLibs)
         uses: actions/upload-artifact@v4
         with:
-          name: openvpn-core-xor-debug-apk
-          path: main/build/outputs/apk/skeletonOvpn2/debug/*.apk
+          name: openvpn-xor-jnilibs
+          path: extracted_jnilibs/lib/
           
